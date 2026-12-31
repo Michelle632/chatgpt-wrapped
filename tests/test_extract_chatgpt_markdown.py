@@ -3,11 +3,29 @@ from pathlib import Path
 import pytest
 
 from extract_chatgpt_markdown import (
+    OutputMode,
     branch_header_lines,
     chatgpt_marker,
     file_reference_replacement,
     replace_citation_markers,
+    write_markdown_files,
 )
+
+
+@pytest.mark.parametrize("mode", ["reasoning", "both"])
+def test_repeat_reasoning_export(tmp_path: Path, mode: OutputMode) -> None:
+    example = Path(__file__).resolve().parents[1] / "examples" / "synthetic-export"
+    first = write_markdown_files(example, tmp_path, None, False, export_all=True, output_mode="reasoning")
+    assert first
+    repeated = write_markdown_files(example, tmp_path, None, False, export_all=True, output_mode=mode)
+
+    expected = []
+    for path in first:
+        stem = path.name.removesuffix("-reasoning.md")
+        if mode == "both":
+            expected.append(tmp_path / f"{stem}-2.md")
+        expected.append(tmp_path / f"{stem}-2-reasoning.md")
+    assert repeated == expected
 
 
 @pytest.mark.parametrize(

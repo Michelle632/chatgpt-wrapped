@@ -1685,14 +1685,12 @@ def render_branch_markdown(
     return "\n".join(lines).rstrip() + "\n"
 
 
-def unique_path(path: Path) -> Path:
-    if not path.exists():
-        return path
-    stem = path.stem
-    suffix = path.suffix
-    for index in range(2, 10_000):
-        candidate = path.with_name(f"{stem}-{index}{suffix}")
-        if not candidate.exists():
+def unique_path(path: Path, output_mode: OutputMode) -> Path:
+    for index in range(1, 10_000):
+        candidate = path if index == 1 else path.with_name(f"{path.stem}-{index}{path.suffix}")
+        if output_mode != "reasoning" and candidate.exists():
+            continue
+        if output_mode == "normal" or not reasoning_output_path(candidate).exists():
             return candidate
     raise RuntimeError(f"Could not create a unique path for {path}")
 
@@ -1785,15 +1783,12 @@ def write_branch_outputs(
             branch_file_index=branch_file_index,
             branch_index=branch_index,
             branch_path=branch_path,
-        )
+        ),
+        output_mode,
     )
     written: list[Path] = []
     for include_reasoning in output_mode_reasoning_flags(output_mode):
-        output_path = (
-            unique_path(reasoning_output_path(normal_path))
-            if include_reasoning
-            else normal_path
-        )
+        output_path = reasoning_output_path(normal_path) if include_reasoning else normal_path
         written.append(
             write_branch_markdown(
                 output_path=output_path,
