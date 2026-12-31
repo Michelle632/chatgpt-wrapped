@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import html
+import re
 import subprocess
 import sys
 from html.parser import HTMLParser
@@ -242,6 +243,29 @@ def test_reports_escape_export_text_and_load_no_external_resources(
                 assert name not in {"src", "href", "xlink:href"}
 
     ReportParser().feed(document)
+
+
+def test_duration_sort_keys_use_seconds(tmp_path: Path) -> None:
+    export_dir = tmp_path / "Conversations"
+    write_synthetic_export(export_dir)
+    source = export_dir / "conversations-000.json"
+    conversation = json.loads(source.read_text(encoding="utf-8"))[0]
+    durations = {30: "30s", 900: "15.0m", 9000: "2.5h", 103680: "1.2d"}
+    rows = [
+        dict(conversation, id=str(s), conversation_id=str(s), update_time=conversation["create_time"] + s)
+        for s in durations
+    ]
+    source.write_text(json.dumps(rows), encoding="utf-8")
+    run_command(
+        [sys.executable, "-m", "generate_wrapped", str(export_dir), "--output-dir", str(tmp_path)],
+        Path(__file__).resolve().parents[1],
+    )
+    report = (tmp_path / "chatgpt-wrapped-all-time.html").read_text(encoding="utf-8")
+    spans = report.split("Conversations with the longest time span</h2>")[1].split("</section>")[0]
+    cells = re.findall(r'data-label="Duration" data-sort-value="([^"]+)">([^<]+)</td>', spans)
+    assert sorted((float(key), label) for key, label in cells) == list(durations.items())
+    assert re.search(r'data-label="Saved messages" data-sort-value="\d+"', spans)
+    assert 'data-label="Title" data-sort-value=' not in spans
 
 
 def test_longest_spans_exclude_negative_durations(tmp_path: Path) -> None:
