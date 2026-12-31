@@ -6,6 +6,7 @@ import json
 import math
 import re
 import statistics
+import unicodedata
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -233,7 +234,16 @@ def clean_domain(url):
         parsed = urlsplit(cleaned)
     except ValueError:
         return ""
-    return parsed.netloc.lower().removeprefix("www.")
+    host = parsed.netloc.rpartition("@")[2]
+    end = host.find("]") + 1 if host.startswith("[") else 0
+    if not end:
+        for char in host:
+            if not (char.isalnum() or char in ".-_" or unicodedata.category(char).startswith("M")):
+                break
+            end += 1
+    if end and (port := re.match(r":[0-9]+", host[end:])):
+        end += port.end()
+    return host[:end].lower().removeprefix("www.")
 
 
 def iter_reference_urls(reference):
