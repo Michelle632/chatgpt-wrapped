@@ -1521,13 +1521,17 @@ def message_to_markdown(message: dict[str, object]) -> str:
     )
 
 
+def normalize_header_text(text: str) -> str:
+    return normalize_known_private_use_glyphs(remove_known_private_use_marker_forms(text))
+
+
 def role_label(message: dict[str, object]) -> str:
     author = as_string_keyed_dict(message.get("author"))
     if author is None:
         return "Message"
     role = str(author.get("role") or "message").strip() or "message"
-    name = str(author.get("name") or "").strip()
-    label = role.replace("_", " ").title()
+    name = normalize_header_text(str(author.get("name") or "")).strip()
+    label = normalize_header_text(role.replace("_", " ").title())
     if name and name != role:
         label = f"{label} ({name})"
     return label
@@ -1543,7 +1547,7 @@ def branch_header_lines(
     search_string: str | None,
     include_reasoning: bool,
 ) -> list[str]:
-    title = str(conversation.get("title") or "Untitled conversation")
+    title = normalize_header_text(str(conversation.get("title") or "")) or "Untitled conversation"
     conversation_id = str(conversation.get("conversation_id") or conversation.get("id") or "")
     current_node = conversation.get("current_node")
     leaf_id = path[-1] if path else ""
@@ -1564,7 +1568,7 @@ def branch_header_lines(
         "",
     ]
     if search_string is not None:
-        lines.insert(10, f"- Search string: {markdown_inline_code(search_string)}")
+        lines.insert(10, f"- Search string: {markdown_inline_code(normalize_header_text(search_string))}")
     return lines
 
 
