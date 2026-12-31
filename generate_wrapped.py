@@ -590,7 +590,11 @@ def table(headers: list[str], rows: list[list[object]], sortable: bool = False) 
         cells = []
         for index, cell in enumerate(row):
             label = headers[index] if index < len(headers) else ""
-            cells.append(f'<td data-label="{esc(label)}">{esc(cell)}</td>')
+            sort_key = ""
+            if sortable and isinstance(cell, (int, float)):
+                sort_key = f' data-sort-value="{cell}"'
+                cell = human_duration(cell) if label == "Duration" else human_int(cell)
+            cells.append(f'<td data-label="{esc(label)}"{sort_key}>{esc(cell)}</td>')
         body.append("<tr>" + "".join(cells) + "</tr>")
     return f'<table{table_class}><thead><tr>{head}</tr></thead><tbody>{"".join(body)}</tbody></table>'
 
@@ -954,10 +958,10 @@ def build_html(data: dict[str, object]) -> str:
         year_rows.append(
             [
                 year,
-                human_int(years[year]["conversations"]),
-                human_int(years[year]["user_messages"]),
-                human_int(years[year]["messages"]),
-                human_int(years[year]["words"]),
+                years[year]["conversations"],
+                years[year]["user_messages"],
+                years[year]["messages"],
+                years[year]["words"],
                 topic_counts.most_common(1)[0][0] if topic_counts else "unknown",
             ]
         )
@@ -1019,16 +1023,12 @@ document.querySelectorAll("table.sortable").forEach((table) => {
       headers.forEach((header) => header.removeAttribute("aria-sort"));
       th.setAttribute("aria-sort", ascending ? "ascending" : "descending");
       const rows = Array.from(tbody.rows);
-      const valueFor = (row) => row.cells[column]?.textContent?.trim() || "";
-      const numeric = (value) => Number(value.replace(/[^0-9.-]/g, ""));
       rows.sort((left, right) => {
-        const a = valueFor(left);
-        const b = valueFor(right);
-        const an = numeric(a);
-        const bn = numeric(b);
-        const result = Number.isFinite(an) && Number.isFinite(bn) && a.match(/[0-9]/) && b.match(/[0-9]/)
-          ? an - bn
-          : a.localeCompare(b, undefined, {numeric: true, sensitivity: "base"});
+        const a = left.cells[column];
+        const b = right.cells[column];
+        const result = a.hasAttribute("data-sort-value") && b.hasAttribute("data-sort-value")
+          ? Number(a.dataset.sortValue) - Number(b.dataset.sortValue)
+          : a.textContent.trim().localeCompare(b.textContent.trim(), undefined, {numeric: true, sensitivity: "base"});
         return ascending ? result : -result;
       });
       rows.forEach((row) => tbody.appendChild(row));
@@ -1114,15 +1114,15 @@ document.querySelectorAll("[data-tooltip]").forEach((target) => {
         ],
     ]
     biggest_messages = sorted(conversations, key=lambda c: int(c["messages"]), reverse=True)[:8]
-    biggest_rows = [[c["title"], human_int(c["words"]), human_int(c["messages"]), human_int(c["branches"])] for c in biggest]
-    biggest_message_rows = [[c["title"], human_int(c["messages"]), human_int(c["words"]), human_int(c["branches"])] for c in biggest_messages]
-    branch_rows = [[c["title"], human_int(c["branches"]), human_int(c["messages"]), human_int(c["words"])] for c in branchiest]
+    biggest_rows = [[c["title"], c["words"], c["messages"], c["branches"]] for c in biggest]
+    biggest_message_rows = [[c["title"], c["messages"], c["words"], c["branches"]] for c in biggest_messages]
+    branch_rows = [[c["title"], c["branches"], c["messages"], c["words"]] for c in branchiest]
     duration_rows = [
         [
             c["title"],
-            human_duration(float(c["duration_hours"]) * 3600),
-            human_int(c["messages"]),
-            human_int(c["words"]),
+            float(c["duration_hours"]) * 3600,
+            c["messages"],
+            c["words"],
         ]
         for c in longest
     ]

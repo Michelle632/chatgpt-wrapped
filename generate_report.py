@@ -633,7 +633,11 @@ def table(headers, rows, sortable=False):
         cells = []
         for index, cell in enumerate(row):
             label = headers[index] if index < len(headers) else ""
-            cells.append(f'<td data-label="{esc(label)}">{esc(cell)}</td>')
+            sort_key = ""
+            if sortable and isinstance(cell, (int, float)):
+                sort_key = f' data-sort-value="{cell}"'
+                cell = human_int(cell)
+            cells.append(f'<td data-label="{esc(label)}"{sort_key}>{esc(cell)}</td>')
         body.append("<tr>" + "".join(cells) + "</tr>")
     return f'<div class="table-wrap{sort_hint}"><table{table_class}><thead><tr>{head}</tr></thead><tbody>{"".join(body)}</tbody></table></div>'
 
@@ -1210,16 +1214,12 @@ document.querySelectorAll("table.sortable").forEach((table) => {
       headers.forEach((header) => header.removeAttribute("aria-sort"));
       th.setAttribute("aria-sort", ascending ? "ascending" : "descending");
       const rows = Array.from(tbody.rows);
-      const valueFor = (row) => row.cells[column]?.textContent?.trim() || "";
-      const numeric = (value) => Number(value.replace(/[^0-9.-]/g, ""));
       rows.sort((left, right) => {
-        const a = valueFor(left);
-        const b = valueFor(right);
-        const an = numeric(a);
-        const bn = numeric(b);
-        const result = Number.isFinite(an) && Number.isFinite(bn) && a.match(/[0-9]/) && b.match(/[0-9]/)
-          ? an - bn
-          : a.localeCompare(b, undefined, {numeric: true, sensitivity: "base"});
+        const a = left.cells[column];
+        const b = right.cells[column];
+        const result = a.hasAttribute("data-sort-value") && b.hasAttribute("data-sort-value")
+          ? Number(a.dataset.sortValue) - Number(b.dataset.sortValue)
+          : a.textContent.trim().localeCompare(b.textContent.trim(), undefined, {numeric: true, sensitivity: "base"});
         return ascending ? result : -result;
       });
       rows.forEach((row) => tbody.appendChild(row));
@@ -1310,9 +1310,9 @@ document.querySelectorAll("[data-tooltip]").forEach((target) => {
 <p class="section-label">Year-by-year comparisons</p>
 <p class="caption">Use the year buttons to apply the same time slice to every chart in this section.</p>
 {yearly_section}
-<section class="panel wide"><h2>Busiest Days for Your Messages</h2><p class="caption">This table uses timestamped messages authored by you.</p>{table(['Date','Messages you wrote'], [[day, human_int(count)] for day, count in top_user_days], sortable=True)}</section>
-<section class="grid two"><div class="panel"><h2>Largest conversations by word count</h2><p class="caption">Saved messages are counted once per conversation, even when the same message appears in multiple branches.</p>{table(['Title','Updated','Saved messages','Branches','Words'], [[c['title'], c['updated'].strftime('%Y-%m-%d') if c['updated'] else 'unknown', human_int(c['messages']), human_int(c['branches']), human_int(c['words'])] for c in biggest_words], sortable=True)}</div><div class="panel"><h2>Largest conversations by message count</h2><p class="caption">Words include all saved text in the conversation, with reasoning traces included in this size ranking.</p>{table(['Title','Updated','Saved messages','Branches','Words'], [[c['title'], c['updated'].strftime('%Y-%m-%d') if c['updated'] else 'unknown', human_int(c['messages']), human_int(c['branches']), human_int(c['words'])] for c in biggest_messages], sortable=True)}</div></section>
-<section class="grid two"><div class="panel"><h2>Conversations with the most branches</h2><p class="caption">Branches are complete alternate conversation paths.</p>{table(['Title','Saved messages','Branches','Words'], [[c['title'], human_int(c['messages']), human_int(c['branches']), human_int(c['words'])] for c in branchy], sortable=True)}</div><div class="panel"><h2>Distribution and conversion checks</h2>{table(['Metric','Value'], stats_rows)}</div></section>
+<section class="panel wide"><h2>Busiest Days for Your Messages</h2><p class="caption">This table uses timestamped messages authored by you.</p>{table(['Date','Messages you wrote'], [[day, count] for day, count in top_user_days], sortable=True)}</section>
+<section class="grid two"><div class="panel"><h2>Largest conversations by word count</h2><p class="caption">Saved messages are counted once per conversation, even when the same message appears in multiple branches.</p>{table(['Title','Updated','Saved messages','Branches','Words'], [[c['title'], c['updated'].strftime('%Y-%m-%d') if c['updated'] else 'unknown', c['messages'], c['branches'], c['words']] for c in biggest_words], sortable=True)}</div><div class="panel"><h2>Largest conversations by message count</h2><p class="caption">Words include all saved text in the conversation, with reasoning traces included in this size ranking.</p>{table(['Title','Updated','Saved messages','Branches','Words'], [[c['title'], c['updated'].strftime('%Y-%m-%d') if c['updated'] else 'unknown', c['messages'], c['branches'], c['words']] for c in biggest_messages], sortable=True)}</div></section>
+<section class="grid two"><div class="panel"><h2>Conversations with the most branches</h2><p class="caption">Branches are complete alternate conversation paths.</p>{table(['Title','Saved messages','Branches','Words'], [[c['title'], c['messages'], c['branches'], c['words']] for c in branchy], sortable=True)}</div><div class="panel"><h2>Distribution and conversion checks</h2>{table(['Metric','Value'], stats_rows)}</div></section>
 <footer>Built locally from a ChatGPT data export. Export as of {esc(latest_label)}.</footer>
 </main><script>{sort_script}</script></body></html>"""
 
