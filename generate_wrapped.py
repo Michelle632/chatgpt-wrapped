@@ -33,7 +33,7 @@ TZ = timezone.utc
 
 WORD_RE = re.compile(r"[A-Za-z][A-Za-z0-9+#._-]{1,}")
 COUNT_WORD_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9+#._-]*")
-URL_RE = re.compile(r"https?://[^\s)\]>\"']+")
+URL_RE = re.compile(r"https?://[^\s)\]>\"'`]+")
 FENCE_RE = re.compile(r"^\s*([`~]{3,})([A-Za-z0-9_+.#-]*)", re.MULTILINE)
 FENCED_BLOCK_RE = re.compile(r"(^|\n)\s*([`~]{3,}).*?\2", re.DOTALL)
 INLINE_CODE_RE = re.compile(r"`[^`\n]+`")
@@ -271,7 +271,7 @@ def text_from_content(content: dict[str, object]) -> str:
 
 def clean_domain(url: str) -> str:
     try:
-        cleaned = clean_url(url.rstrip(".,;:"))
+        cleaned = clean_url(url.rstrip(".,;:!?*_~`"))
         parsed = urlsplit(cleaned)
     except ValueError:
         return ""
