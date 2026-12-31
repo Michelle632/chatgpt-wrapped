@@ -96,6 +96,23 @@ def run_command(command: list[str], cwd: Path) -> subprocess.CompletedProcess[st
     )
 
 
+def test_generators_handle_empty_export(tmp_path: Path) -> None:
+    export_dir = tmp_path / "Conversations"
+    export_dir.mkdir()
+    (export_dir / "conversations.json").write_text("[]", encoding="utf-8")
+
+    for module in ("generate_report", "generate_wrapped"):
+        run_command(
+            [sys.executable, "-m", module, str(export_dir), "--output-dir", str(tmp_path)],
+            Path(__file__).resolve().parents[1],
+        )
+
+    assert (tmp_path / "chatgpt-conversation-report.html").is_file()
+    wrapped = (tmp_path / "chatgpt-wrapped-all-time.html").read_text(encoding="utf-8")
+    for metric in ("messages", "words"):
+        assert f'Median {metric} per conversation</td><td data-label="Value">0</td>' in wrapped
+
+
 def test_generators_create_html_and_json_from_synthetic_export(tmp_path: Path) -> None:
     # Given
     repo_root = Path(__file__).resolve().parents[1]
