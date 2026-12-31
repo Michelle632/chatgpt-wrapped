@@ -1153,7 +1153,8 @@ def file_reference_label(reference: dict[str, object]) -> str:
 def readable_line_range(value: str) -> str:
     if re.fullmatch(r"L\d+(?:-L?\d+)?", value) is None:
         return compact_whitespace(value)
-    return f"lines {value.removeprefix('L').replace('-L', '-')}"
+    label = "lines" if "-" in value else "line"
+    return f"{label} {value.removeprefix('L').replace('-L', '-')}"
 
 
 def file_reference_replacement(
@@ -1237,6 +1238,8 @@ def citation_replacements(message: dict[str, object]) -> dict[str, str]:
                 if kind == "filecite" and segments:
                     base_marker = chatgpt_marker("filecite", [segments[0]])
                     replacements.setdefault(base_marker, replacement)
+                    if len(segments) > 1 and reference_dict.get("type") == "file":
+                        replacements[matched_text] = file_reference_replacement(reference_dict, segments[1:])
     return replacements
 
 
