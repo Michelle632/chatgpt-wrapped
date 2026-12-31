@@ -33,7 +33,7 @@ TZ = timezone.utc
 
 WORD_RE = re.compile(r"[A-Za-z][A-Za-z0-9+#._-]{1,}")
 COUNT_WORD_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9+#._-]*")
-FENCE_RE = re.compile(r"^\s*([`~]{3,})([A-Za-z0-9_+.#-]*)", re.MULTILINE)
+FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})\s*([A-Za-z0-9_+.#-]*)")
 FENCED_BLOCK_RE = re.compile(r"(^|\n)\s*([`~]{3,}).*?\2", re.DOTALL)
 INLINE_CODE_RE = re.compile(r"`[^`\n]+`")
 HTML_ENTITY_RE = re.compile(r"&[A-Za-z0-9#]+;")
@@ -827,7 +827,17 @@ def analyze():
                         user_weekday_counts[created_msg.strftime("%a")] += 1
                         user_weekday_hour[(created_msg.weekday(), created_msg.hour)] += 1
 
-                for fence in FENCE_RE.finditer(text):
+                active_fence = None
+                for line in text.splitlines():
+                    fence = FENCE_RE.match(line)
+                    if not fence:
+                        continue
+                    marker = fence.group(1)
+                    if active_fence:
+                        if marker.startswith(active_fence) and line.strip() == marker:
+                            active_fence = None
+                        continue
+                    active_fence = marker
                     code_language = fence.group(2).strip().lower() or "plain"
                     code_langs[code_language] += 1
                     if message_year:
