@@ -57,7 +57,7 @@ def write_synthetic_export(export_dir: Path) -> None:
             "assistant-1": message(
                 "assistant-1",
                 "assistant",
-                "Use a ```python\\nprint('chart')\\n``` block and a compact layout.",
+                "Use this small Python example:\n\n```python\nprint('chart')\n```\n\nThen add a compact layout.",
                 parent="user-1",
                 children=["user-2"],
                 timestamp=1_735_689_660,
@@ -165,8 +165,12 @@ def test_generators_create_html_and_json_from_synthetic_export(tmp_path: Path) -
     assert 'aria-label="Your message activity by weekday and hour, UTC"' in report
     assert "Europe/Zurich" not in report
     assert "ChatGPT history, all time" in wrapped_html.read_text(encoding="utf-8")
-    assert json.loads(report_stats.read_text(encoding="utf-8"))["conversations"] == 1
-    assert json.loads(wrapped_stats.read_text(encoding="utf-8"))["conversations"] == 1
+    report_data = json.loads(report_stats.read_text(encoding="utf-8"))
+    wrapped_data = json.loads(wrapped_stats.read_text(encoding="utf-8"))
+    assert report_data["conversations"] == 1
+    assert wrapped_data["conversations"] == 1
+    assert report_data["code_conversations"] == 1
+    assert "python" in dict(wrapped_data["top_code_languages"])
 
 
 @pytest.mark.parametrize(
