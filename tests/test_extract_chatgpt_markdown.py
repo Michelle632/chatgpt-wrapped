@@ -33,11 +33,14 @@ def test_file_reference_inline_code() -> None:
 
 
 def test_exact_and_fallback_file_citations_keep_their_own_line_ranges() -> None:
-    exact = chatgpt_marker("filecite", ["turn0file0", "L10-L20"])
-    other = chatgpt_marker("filecite", ["turn0file0", "L30"])
-    reference = {"type": "file", "name": "report.pdf", "matched_text": exact}
-    message = {"metadata": {"content_references": [reference]}}
+    lines = chatgpt_marker("filecite", ["turn0file0", "L10-L20"])
+    line = chatgpt_marker("filecite", ["turn0file0", "L30"])
+    whole_file = chatgpt_marker("filecite", ["turn0file0"])
 
-    assert replace_citation_markers(f"See {exact} and {other}.", message) == (
-        "See (File: `report.pdf`, lines 10-20) and (File: `report.pdf`, line 30)."
-    )
+    for exact in (lines, line):
+        reference = {"type": "file", "name": "report.pdf", "matched_text": exact}
+        message = {"metadata": {"content_references": [reference]}}
+
+        assert replace_citation_markers(f"See {lines}, {line} and {whole_file}.", message) == (
+            "See (File: `report.pdf`, lines 10-20), (File: `report.pdf`, line 30) and (File: `report.pdf`)."
+        )
