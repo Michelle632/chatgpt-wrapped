@@ -852,10 +852,6 @@ def iter_strings(value: object) -> Iterable[str]:
             yield from iter_strings(item)
 
 
-def message_search_text(message: dict[str, object]) -> str:
-    return "\n".join(iter_strings(message.get("content", {})))
-
-
 def contains(haystack: str, needle: str, ignore_case: bool) -> bool:
     if ignore_case:
         return needle.casefold() in haystack.casefold()
@@ -867,10 +863,11 @@ def matching_node_ids(
 ) -> list[str]:
     matches: list[str] = []
     for node_id in mapping:
-        message = node_message(mapping, node_id)
-        if message is None or not is_user_facing_message(message):
+        output = output_message(mapping, node_id, include_reasoning=False)
+        if output is None:
             continue
-        if contains(message_search_text(message), needle, ignore_case):
+        _, _, body = output
+        if contains(body, needle, ignore_case):
             matches.append(node_id)
     return matches
 
