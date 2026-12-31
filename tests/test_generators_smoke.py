@@ -193,3 +193,22 @@ def test_reports_escape_export_text_and_load_no_external_resources(
                 assert name not in {"src", "href", "xlink:href"}
 
     ReportParser().feed(document)
+
+
+def test_longest_spans_exclude_negative_durations(tmp_path: Path) -> None:
+    export_dir = tmp_path / "Conversations"
+    write_synthetic_export(export_dir)
+    source = export_dir / "conversations-000.json"
+    conversation = json.loads(source.read_text(encoding="utf-8"))[0]
+    skewed = dict(conversation, id="skewed", conversation_id="skewed", title="Clock skew")
+    skewed["update_time"] = skewed["create_time"] - 180
+    source.write_text(json.dumps([conversation, skewed]), encoding="utf-8")
+
+    run_command(
+        [sys.executable, "-m", "generate_wrapped", str(export_dir), "--output-dir", str(tmp_path)],
+        Path(__file__).resolve().parents[1],
+    )
+    report = (tmp_path / "chatgpt-wrapped-all-time.html").read_text(encoding="utf-8")
+    spans = report.split("Conversations with the longest time span</h2>")[1].split("</section>")[0]
+    assert conversation["title"] in spans
+    assert "Clock skew" not in spans

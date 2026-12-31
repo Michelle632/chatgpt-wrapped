@@ -888,7 +888,7 @@ def build_html(data: dict[str, object]) -> str:
     biggest = sorted(conversations, key=lambda c: int(c["words"]), reverse=True)[:8]
     branchiest = sorted(conversations, key=lambda c: (int(c["branches"]), int(c["messages"])), reverse=True)[:8]
     longest = sorted(
-        [c for c in conversations if isinstance(c["duration_hours"], (int, float))],
+        [c for c in conversations if isinstance(c["duration_hours"], (int, float)) and float(c["duration_hours"]) >= 0],
         key=lambda c: float(c["duration_hours"]),
         reverse=True,
     )[:8]
