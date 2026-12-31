@@ -37,7 +37,7 @@ FENCE_RE = re.compile(r"^\s*([`~]{3,})([A-Za-z0-9_+.#-]*)", re.MULTILINE)
 FENCED_BLOCK_RE = re.compile(r"(^|\n)\s*([`~]{3,}).*?\2", re.DOTALL)
 INLINE_CODE_RE = re.compile(r"`[^`\n]+`")
 HTML_ENTITY_RE = re.compile(r"&[A-Za-z0-9#]+;")
-URL_RE = re.compile(r"https?://[^\s)\]>\"']+")
+URL_RE = re.compile(r"https?://[^\s)\]>\"'`]+")
 
 STOPWORDS = {
     "about", "after", "again", "all", "also", "and", "any", "are", "around",
@@ -229,7 +229,7 @@ def text_from_content(content):
 
 def clean_domain(url):
     try:
-        cleaned = clean_url(url.rstrip(".,;:"))
+        cleaned = clean_url(url.rstrip(".,;:!?*_~`"))
         parsed = urlsplit(cleaned)
     except ValueError:
         return ""
