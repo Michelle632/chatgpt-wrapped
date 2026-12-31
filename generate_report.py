@@ -1036,6 +1036,13 @@ def build_html(data):
         for label, value in word_split_rows
         if value
     ]
+    latencies = data["response_latencies"]
+    response_times = "unknown"
+    response_note = "no timed replies"
+    if latencies:
+        response_times = " / ".join(human_duration(percentile(latencies, p)) for p in (.5, .9, .99))
+        response_note = f"median / 90th / 99th percentile across {human_int(len(latencies))} replies"
+
     cards = "".join([
         kpi("Conversations", human_int(len(conversations)), f"{human_int(branches)} total branch versions"),
         kpi("Your messages", human_int(data["user_message_total"]), f"{human_int(active_user_days)} days with at least one message from you"),
@@ -1043,7 +1050,7 @@ def build_html(data):
         kpi("Most messages in one day", f"{human_int(peak_user_day[1])} messages", f"you wrote on {peak_user_day[0]}"),
         kpi("Longest daily streak", f"{human_int(streak_len)} days", f"{streak_start} to {streak_end}" if streak_start and streak_end else "no dated user messages"),
         kpi("All saved words", human_int(data["total_words"]), "split by source below"),
-        kpi("Assistant response time", f"{human_duration(percentile(data['response_latencies'], .5))} / {human_duration(percentile(data['response_latencies'], .9))} / {human_duration(percentile(data['response_latencies'], .99))}", f"median / 90th / 99th percentile across {human_int(len(data['response_latencies']))} replies"),
+        kpi("Assistant response time", response_times, response_note),
         kpi("Conversations including code", f"{pct(sum(c['has_code'] for c in conversations), len(conversations)):.1f}%", f"{human_int(sum(c['has_code'] for c in conversations))} with detected code blocks"),
     ])
     biggest_words = sorted(conversations, key=lambda c: c["words"], reverse=True)[:12]
@@ -1054,7 +1061,7 @@ def build_html(data):
         ["Messages checked", human_int(validation.messages_scanned)],
         ["Messages per conversation, typical / high / very high", f"{percentile(message_counts, .5):.0f} / {percentile(message_counts, .9):.0f} / {percentile(message_counts, .99):.0f}"],
         ["Words per conversation, typical / high / very high", f"{percentile(word_counts, .5):.0f} / {percentile(word_counts, .9):.0f} / {percentile(word_counts, .99):.0f}"],
-        ["Assistant response time, typical / high / very high", f"{human_duration(percentile(data['response_latencies'], .5))} / {human_duration(percentile(data['response_latencies'], .9))} / {human_duration(percentile(data['response_latencies'], .99))}"],
+        ["Assistant response time, typical / high / very high", response_times],
         ["2026-03-16 check", f"{human_int(data['daily_user_messages'].get('2026-03-16', 0))} messages from you; {human_int(data['daily_messages'].get('2026-03-16', 0))} saved messages, mostly reasoning traces."],
     ]
     weekday_rows = [(day, data["user_weekday_counts"][day]) for day in ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]]

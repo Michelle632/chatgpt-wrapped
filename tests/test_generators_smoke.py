@@ -96,6 +96,30 @@ def run_command(command: list[str], cwd: Path) -> subprocess.CompletedProcess[st
     )
 
 
+def test_reports_without_timed_replies(tmp_path: Path) -> None:
+    export_dir = tmp_path / "Conversations"
+    write_synthetic_export(export_dir)
+    source = export_dir / "conversations-000.json"
+    conversation = json.loads(source.read_text(encoding="utf-8"))[0]
+    conversation["current_node"] = "user-1"
+    mapping = conversation["mapping"]
+    mapping["user-1"]["children"] = []
+    conversation["mapping"] = {key: mapping[key] for key in ("root", "user-1")}
+    source.write_text(json.dumps([conversation]), encoding="utf-8")
+
+    for module in ("generate_report", "generate_wrapped"):
+        run_command(
+            [sys.executable, "-m", module, str(export_dir), "--output-dir", str(tmp_path)],
+            Path(__file__).resolve().parents[1],
+        )
+
+    report = (tmp_path / "chatgpt-conversation-report.html").read_text(encoding="utf-8")
+    wrapped = (tmp_path / "chatgpt-wrapped-all-time.html").read_text(encoding="utf-8")
+    assert "Assistant response time</span><strong>unknown</strong><em>no timed replies</em>" in report
+    assert 'typical / high / very high</td><td data-label="Value">unknown</td>' in report
+    assert "Median reply</span><strong>unknown</strong><em>no timed replies</em>" in wrapped
+
+
 def test_generators_handle_empty_export(tmp_path: Path) -> None:
     export_dir = tmp_path / "Conversations"
     export_dir.mkdir()
