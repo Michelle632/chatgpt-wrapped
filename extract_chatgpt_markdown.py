@@ -185,10 +185,9 @@ RAW_CODE_LINE_RE: re.Pattern[str] = re.compile(
     r"""(?x)
     ^\s*(
         \#!
-        |\#\s+\S
         |//\s*\S
         |/\*
-        |\*
+        |\*/
         |def\s+\w+
         |class\s+\w+
         |from\s+\w+
@@ -1313,7 +1312,10 @@ def looks_like_raw_code(text: str) -> bool:
         return False
 
     code_like_lines = sum(1 for line in nonblank_lines if RAW_CODE_LINE_RE.match(line))
-    return code_like_lines >= max(2, (len(nonblank_lines) + 1) // 2)
+    if not code_like_lines:
+        return False
+    comments = sum(1 for line in nonblank_lines if re.match(r"^\s*#\s+\S", line))
+    return code_like_lines + comments >= max(2, (len(nonblank_lines) + 1) // 2)
 
 
 def demoted_hashes(hashes: str, levels: int) -> str:

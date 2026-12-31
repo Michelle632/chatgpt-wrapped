@@ -6,6 +6,7 @@ from extract_chatgpt_markdown import (
     OutputMode,
     branch_header_lines,
     chatgpt_marker,
+    demote_markdown_headings,
     file_reference_replacement,
     replace_citation_markers,
     write_markdown_files,
@@ -26,6 +27,29 @@ def test_repeat_reasoning_export(tmp_path: Path, mode: OutputMode) -> None:
             expected.append(tmp_path / f"{stem}-2.md")
         expected.append(tmp_path / f"{stem}-2-reasoning.md")
     assert repeated == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "# Shopping List\n\n* Apples\n* Bananas",
+        "# Summary\n\n**Key point:** text",
+        "# First\n# Second\n* Item",
+    ],
+)
+def test_demote_headings_in_markdown_prose(text: str) -> None:
+    assert demote_markdown_headings(text) == text.replace("# ", "### ")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "# A helper\ndef foo(): pass",
+        "#!/usr/bin/env bash\n# Print a greeting\necho hello",
+    ],
+)
+def test_preserve_comments_in_raw_scripts(text: str) -> None:
+    assert demote_markdown_headings(text) == text
 
 
 @pytest.mark.parametrize(
