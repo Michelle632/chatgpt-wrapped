@@ -942,7 +942,7 @@ def build_html(data: dict[str, object]) -> str:
             badge("Saved messages", human_int(data["total_messages"]), f"{human_int(data['reasoning_messages'])} reasoning traces"),
             badge("Active span", f"{first_date} onward", f"{human_int(len(active_dates))} days with a message from you"),
             badge("Longest daily streak", f"{human_int(streak_len)} days", f"{streak_start} to {streak_end}" if streak_start and streak_end else "no dated user messages"),
-            badge("Median reply", human_duration(statistics.median(response_latencies) if response_latencies else None), f"slow replies around {human_duration(percentile(response_latencies, .9))}"),
+            badge("Median reply", human_duration(statistics.median(response_latencies) if response_latencies else None), f"slow replies around {human_duration(percentile(response_latencies, .9))}" if response_latencies else "no timed replies"),
             badge("Peak month for you", str(peak_month[0]), f"{human_int(peak_month[1])} messages you wrote"),
             badge("Peak hour for you", str(peak_hour[0]), f"{human_int(peak_hour[1])} messages you wrote"),
         ]
