@@ -1029,8 +1029,13 @@ def safe_filename_part(value: str, fallback: str = "conversation") -> str:
     return (value or fallback)[:80].strip("-") or fallback
 
 
-def markdown_escape_inline(value: str) -> str:
-    return value.replace("`", "\\`")
+def markdown_inline_code(value: str) -> str:
+    value = re.sub(r"\r\n?|\n", " ", value)
+    longest = max((len(run) for run in re.findall(r"`+", value)), default=0)
+    delimiter = "`" * (longest + 1)
+    if value.strip(" ") and (value.startswith(("`", " ")) or value.endswith(("`", " "))):
+        value = f" {value} "
+    return f"{delimiter}{value}{delimiter}"
 
 
 def markdown_escape_link_text(value: str) -> str:
@@ -1154,7 +1159,7 @@ def readable_line_range(value: str) -> str:
 def file_reference_replacement(
     reference: dict[str, object], line_ranges: list[str] | None = None
 ) -> str:
-    details = [f"File: `{markdown_escape_inline(file_reference_label(reference))}`"]
+    details = [f"File: {markdown_inline_code(file_reference_label(reference))}"]
     if line_ranges:
         details.append(", ".join(readable_line_range(line_range) for line_range in line_ranges))
     return f"({', '.join(details)})"
@@ -1556,7 +1561,7 @@ def branch_header_lines(
         "",
     ]
     if search_string is not None:
-        lines.insert(10, f"- Search string: `{markdown_escape_inline(search_string)}`")
+        lines.insert(10, f"- Search string: {markdown_inline_code(search_string)}")
     return lines
 
 
