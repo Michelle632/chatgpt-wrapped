@@ -1010,10 +1010,10 @@ document.querySelectorAll("[data-tooltip]").forEach((target) => {
 
     weekday_rows = [(day, int(data["user_weekday_counts"][day])) for day in ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]]
     shape_rows = [
-        ["Median messages per conversation", human_int(statistics.median(message_counts))],
+        ["Median messages per conversation", human_int(percentile(message_counts, .5))],
         ["Messages per conversation, high end", human_int(percentile(message_counts, .9))],
         ["Messages per conversation, very high end", human_int(percentile(message_counts, .99))],
-        ["Median words per conversation", human_int(statistics.median(word_counts))],
+        ["Median words per conversation", human_int(percentile(word_counts, .5))],
         ["Words per conversation, high end", human_int(percentile(word_counts, .9))],
         ["Words per conversation, very high end", human_int(percentile(word_counts, .99))],
         ["Conversations including code", f"{pct(sum(1 for c in conversations if c['has_code']), len(conversations)):.1f}%"],
